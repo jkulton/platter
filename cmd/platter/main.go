@@ -6,6 +6,7 @@ import (
 	"github.com/jkulton/platter/internal/files"
 	"github.com/jkulton/platter/internal/options"
 	"log"
+	"net"
 	"net/http"
 	"time"
 )
@@ -19,7 +20,8 @@ func main() {
 	}
 
 	server := &http.Server{
-		Addr:    options.Address + ":" + options.Port,
+		// JoinHostPort adds the brackets IPv6 addresses need, e.g. [::1]:8000.
+		Addr:    net.JoinHostPort(options.Address, options.Port),
 		Handler: auth.AuthMiddleware(http.FileServer(root), options.Auth),
 		// Bound how long a client may take to send headers and how long idle
 		// connections stay open, so slow clients can't tie up the server. There
@@ -40,7 +42,7 @@ func main() {
 		scheme = "https"
 	}
 
-	log.Printf("Serving files from %s at %s://%s:%s\n", options.Directory, scheme, options.Address, options.Port)
+	log.Printf("Serving files from %s at %s://%s\n", options.Directory, scheme, server.Addr)
 
 	if options.TLS() {
 		// The certificate is already in server.TLSConfig, so no paths are needed here.

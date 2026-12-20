@@ -48,6 +48,7 @@ func TestAuthMiddleware(t *testing.T) {
 		{name: "no credentials", auth: "user:pass", wantCode: http.StatusUnauthorized, wantPrompt: true},
 		{name: "wrong password", auth: "user:pass", setAuth: true, user: "user", pass: "nope", wantCode: http.StatusUnauthorized, wantPrompt: true},
 		{name: "correct credentials", auth: "user:pass", setAuth: true, user: "user", pass: "pass", wantCode: http.StatusOK},
+		{name: "password containing a colon", auth: "user:pa:ss", setAuth: true, user: "user", pass: "pa:ss", wantCode: http.StatusOK},
 	}
 
 	for _, tt := range tests {

@@ -1,7 +1,9 @@
 package options
 
 import (
+	"errors"
 	"flag"
+	"fmt"
 	"log"
 	"os"
 	"strings"
@@ -53,16 +55,12 @@ func ParseOptions() Options {
 		*auth = os.Getenv(AuthEnvVar)
 	}
 
-	// Validate format of auth, exit if provided but not valid
-	if *auth != "" {
-		split := strings.Split(*auth, ":")
-		user := split[0]
-		pass := split[len(split)-1]
+	if err := validateAuth(*auth); err != nil {
+		log.Fatal(err)
+	}
 
-		if user == "" || pass == "" || len(split) != 2 {
-			log.Fatal("auth must be a string formatted as user:pass")
-			os.Exit(1)
-		}
+	if err := validateDirectory(*directory); err != nil {
+		log.Fatal(err)
 	}
 
 	return Options{
@@ -74,4 +72,32 @@ func ParseOptions() Options {
 		CertFile:  *certFile,
 		KeyFile:   *keyFile,
 	}
+}
+
+// validateAuth checks that auth, if given, is formatted as user:pass. Only the
+// first colon separates the two, so the password may itself contain colons, as
+// HTTP basic auth allows.
+func validateAuth(auth string) error {
+	if auth == "" {
+		return nil
+	}
+
+	user, pass, found := strings.Cut(auth, ":")
+	if !found || user == "" || pass == "" {
+		return errors.New("auth must be a string formatted as user:pass")
+	}
+	return nil
+}
+
+// validateDirectory checks that dir exists and is a directory, so a typo fails
+// at startup instead of serving nothing but 404s.
+func validateDirectory(dir string) error {
+	info, err := os.Stat(dir)
+	if err != nil {
+		return fmt.Errorf("cannot serve directory: %w", err)
+	}
+	if !info.IsDir() {
+		return fmt.Errorf("cannot serve directory: %s is not a directory", dir)
+	}
+	return nil
 }
