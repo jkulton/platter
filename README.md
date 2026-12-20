@@ -37,8 +37,27 @@ By default Platter only listens on `127.0.0.1`, so the files are reachable from 
 | `-a 192.168.1.2` | `127.0.0.1` | Address to serve on (`0.0.0.0` serves to your network) |
 | `-auth username:password` | No default | `user:pass` formatted authorization (for HTTP basic auth). Can also be set with the `PLATTER_AUTH` environment variable, which keeps it out of your shell history and the process list |
 | `-hidden` | Off | Serve dotfiles and dot-directories such as `.git` and `.env`, which are hidden by default |
+| `-cert cert.pem -key key.pem` | No default | Serve over HTTPS using this PEM certificate and private key. Both must be given together |
+
+## HTTPS
+
+Pass a certificate and key to serve over HTTPS instead of HTTP:
+
+```sh
+platter -cert cert.pem -key key.pem
+```
+
+For local use you can make a self-signed certificate with `openssl`:
+
+```sh
+openssl req -x509 -newkey rsa:2048 -nodes -days 365 \
+  -keyout key.pem -out cert.pem \
+  -subj "/CN=localhost" -addext "subjectAltName=DNS:localhost,IP:127.0.0.1"
+```
+
+Browsers will warn that a self-signed certificate isn't trusted. [mkcert](https://github.com/FiloSottile/mkcert) makes certificates your own machine trusts.
 
 ## Security notes
 
-- Basic auth sends credentials unencrypted over plain HTTP. Anyone on the same network can read them.
+- Basic auth sends credentials unencrypted over plain HTTP, where anyone on the same network can read them. Use `-cert` and `-key` to serve over HTTPS when using `-auth`.
 - Symbolic links inside the served directory are followed, even when they point outside it.

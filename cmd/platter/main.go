@@ -1,6 +1,7 @@
 package main
 
 import (
+	"crypto/tls"
 	"github.com/jkulton/platter/internal/auth"
 	"github.com/jkulton/platter/internal/files"
 	"github.com/jkulton/platter/internal/options"
@@ -27,6 +28,23 @@ func main() {
 		IdleTimeout:       120 * time.Second,
 	}
 
-	log.Printf("Serving files from %s at http://%s:%s\n", options.Directory, options.Address, options.Port)
+	scheme := "http"
+	if options.TLS() {
+		// Load the certificate up front so a bad path or key fails before we
+		// announce that we're serving.
+		cert, err := tls.LoadX509KeyPair(options.CertFile, options.KeyFile)
+		if err != nil {
+			log.Fatalf("loading TLS certificate: %v", err)
+		}
+		server.TLSConfig = &tls.Config{Certificates: []tls.Certificate{cert}}
+		scheme = "https"
+	}
+
+	log.Printf("Serving files from %s at %s://%s:%s\n", options.Directory, scheme, options.Address, options.Port)
+
+	if options.TLS() {
+		// The certificate is already in server.TLSConfig, so no paths are needed here.
+		log.Fatal(server.ListenAndServeTLS("", ""))
+	}
 	log.Fatal(server.ListenAndServe())
 }
