@@ -13,7 +13,7 @@ Platter is a simple wrapper around the Go standard library [`net/http` `FileServ
 Before installing please have Go installed and `$GOPATH/bin` in your `$PATH`. ([More info here](https://golang.org/doc/install#install))
 
 ```sh
-go get github.com/jkulton/platter/cmd/platter
+go install github.com/jkulton/platter/cmd/platter@latest
 ```
 
 ## Usage
